@@ -4,16 +4,30 @@ from django.db import transaction
 
 class Product(models.Model):
     name = models.CharField(max_length=200)
-    sku = models.CharField(max_length=100, unique=True, null=True, blank=True)
+    quantity = models.IntegerField(default=0)
 
-    unit_size = models.PositiveIntegerField(default=1)  # ex: pack de 12
-    unit_name = models.CharField(max_length=50, default="unidade")
+    cost_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
 
-    stock_units = models.IntegerField(default=0)  # sempre em unidades básicas
+    sell_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
 
-    price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    profit_margin = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    
+    profit_per_unit = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
 
     created_at = models.DateTimeField(default=timezone.now)
+
+    def save(self, *args, **kwargs):
+        if self.cost_price is not None and self.profit_margin is not None:
+            self.sell_price = self.cost_price * (1 + (self.profit_margin / 100))
+
+        elif self.cost_price is not None and self.sell_price is not None:
+            self.profit_margin = ((self.sell_price / self.cost_price) - 1) * 100
+        
+        if self.cost_price is not None and self.sell_price is not None:
+            self.profit_per_unit = self.sell_price - self.cost_price
+
+        super().save(*args, **kwargs)
+
 
     def __str__(self):
         return self.name
